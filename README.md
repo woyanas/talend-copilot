@@ -1,6 +1,6 @@
 # ⚡ Talend Copilot AI
 
-Talend Copilot AI is an enterprise-grade AI-powered log analyzer designed to troubleshoot Talend, Hadoop, Hive, and Oracle-related data engineering failures instantly.
+Talend Copilot AI is a log analyzer designed to troubleshoot Talend, Hadoop, Hive, and Oracle-related data engineering failures instantly.
 
 ## 🚀 Features
 - **AI-Powered Root Cause Classification**: Automatically categorizes errors into HDFS, Hive, Oracle, Network, or Configuration issues leveraging local/remote LLMs.
