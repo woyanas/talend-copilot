@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+python-multipart
+aiofiles
+scikit-learn
+numpy
+psycopg2-binary

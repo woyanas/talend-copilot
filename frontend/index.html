@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Talend Copilot AI — Smart log analyzer for Data Engineers." />
+    <title>Talend Copilot AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <!-- ── Header ─────────────────────────── -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">Talend <strong>Copilot</strong> <span class="badge">AI</span></span>
+            </div>
+            <nav class="nav-tabs">
+                <button id="tab-analyze" class="nav-tab active" onclick="switchTab('analyze')">🔍 Analyze</button>
+                <button id="tab-history" class="nav-tab" onclick="switchTab('history')">📋 History</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ── Main ───────────────────────────── -->
+    <main class="main">
+
+        <!-- ══ ANALYZE TAB ════════════════════ -->
+        <section id="section-analyze" class="tab-section active">
+
+            <!-- Input panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">📥 Log Input</h2>
+                    <div class="input-actions">
+                        <label for="file-upload" class="btn btn-ghost" title="Upload .log or .txt file">📁 Upload File</label>
+                        <input type="file" id="file-upload" accept=".log,.txt" style="display:none" onchange="handleFileUpload(event)" />
+                        <button class="btn btn-ghost" onclick="clearLog()">🗑 Clear</button>
+                    </div>
+                </div>
+
+                <textarea
+                    id="log"
+                    rows="13"
+                    placeholder="Paste your Talend log here, or click 📁 Upload File to load a .log / .txt file…"
+                    spellcheck="false"
+                ></textarea>
+
+                <div class="log-preview" id="log-preview" aria-live="polite"></div>
+
+                <!-- Mode selector + Analyze bar -->
+                <div class="analyze-bar">
+                    <div class="analyze-bar-left">
+                        <div id="char-count" class="char-count">0 chars</div>
+
+                        <!-- ⭐ Mode selector -->
+                        <div class="mode-selector" role="group" aria-label="Analysis Mode">
+                            <button id="mode-fast"  class="mode-btn" onclick="setMode('fast')"  title="Rule engine only — instant">⚡ Fast</button>
+                            <button id="mode-smart" class="mode-btn" onclick="setMode('smart')" title="Rule + Local LLM (slower)">🧠 Smart</button>
+                            <button id="mode-pro"   class="mode-btn active" onclick="setMode('pro')" title="Rule + Cloud LLM (recommended)">☁️ Pro</button>
+                        </div>
+                    </div>
+
+                    <button id="analyze-btn" class="btn btn-primary" onclick="analyze()">
+                        <span id="btn-label">⚡ Analyze Log</span>
+                    </button>
+                </div>
+
+                <!-- Mode description (updates dynamically) -->
+                <p id="mode-desc" class="mode-desc">☁️ Pro Mode — Rule engine + Cloud LLM. Fast and reliable.</p>
+            </div>
+
+            <!-- Loading bar -->
+            <div id="loading-bar" class="loading-bar" style="display:none;">
+                <div class="loading-track"><div class="loading-fill"></div></div>
+                <p class="loading-text" id="loading-text">⏳ Running analysis…</p>
+            </div>
+
+            <!-- ── Layer 1: Quick Diagnostics (Rule Engine) ── -->
+            <div id="rule-section" style="display:none;">
+                <div class="section-label-row">
+                    <span class="section-label">⚡ Quick Diagnostics</span>
+                    <span class="badge badge-yellow">Rule Engine</span>
+                </div>
+                <div id="rule-cards" class="rule-cards"></div>
+            </div>
+
+            <!-- ── Layer 2: AI Analysis ── -->
+            <div id="ai-section" style="display:none;">
+                <div class="section-label-row">
+                    <span class="section-label">🧠 AI Analysis</span>
+                    <span id="ai-mode-badge" class="badge badge-purple">Pro</span>
+                    <button class="btn btn-ghost btn-sm" onclick="copyResult()" style="margin-left:auto;">📋 Copy</button>
+                </div>
+
+                <div class="cards-grid">
+
+                    <!-- Summary + Severity -->
+                    <div class="card card-full">
+                        <div class="card-row">
+                            <div style="flex:1;">
+                                <div class="card-label">Error Summary</div>
+                                <p id="summary" class="card-value"></p>
+                            </div>
+                            <div class="card-badges">
+                                <span id="error-type-badge" class="severity-badge" style="display:none; background:rgba(0,0,0,0.5); border:1px solid #71717a; color:#d4d4d8;"></span>
+                                <span id="severity-badge" class="severity-badge"></span>
+                                <span id="confidence-badge" class="severity-badge" style="display:none;"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Affected component -->
+                    <div class="card">
+                        <div class="card-label">🔧 Affected Component</div>
+                        <p id="affected" class="card-value mono"></p>
+                    </div>
+
+                    <!-- Extracted context tags -->
+                    <div class="card" id="context-card" style="display:none;">
+                        <div class="card-label">🔎 Extracted Context</div>
+                        <div id="context-tags" class="tag-list"></div>
+                    </div>
+
+                    <!-- Root cause -->
+                    <div class="card card-full">
+                        <div class="card-label">🧠 Root Cause</div>
+                        <p id="cause" class="card-value"></p>
+                    </div>
+
+                    <!-- Evidence -->
+                    <div class="card card-full card-evidence" id="evidence-card" style="display:none;">
+                        <div class="card-label">🔍 Evidence (From Log)</div>
+                        <ul id="evidence-list" class="evidence-list"></ul>
+                    </div>
+
+                    <!-- Suggested fix -->
+                    <div class="card card-full card-accent">
+                        <div class="card-label">✅ Suggested Fix</div>
+                        <ol id="fix" class="fix-list"></ol>
+                    </div>
+
+                    <!-- Similar Cases / Learning -->
+                    <div class="card card-full card-history" id="history-card" style="display:none;">
+                        <div class="card-label">📚 Similar Past Incidents</div>
+                        <div id="history-list" class="history-list"></div>
+                    </div>
+
+                    <!-- Next Action (runnable commands) -->
+                    <div class="card card-full card-next" id="next-action-card" style="display:none;">
+                        <div class="card-label">⚡ Next Action — Run These Now</div>
+                        <div id="next-action-list" class="command-list"></div>
+                    </div>
+
+                    <!-- Raw output (collapsible, only shown on parse failure) -->
+                    <div class="card card-full" id="raw-card" style="display:none;">
+                        <button class="raw-toggle" onclick="toggleRaw()" id="raw-toggle-btn">
+                            ▶ Show Raw AI Output
+                        </button>
+                        <pre id="raw-output" class="raw-output" style="display:none;"></pre>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- AI fallback notice (when AI failed but rule engine has results) -->
+            <div id="ai-fallback-notice" class="fallback-notice" style="display:none;">
+                ⚠️ AI analysis unavailable. Rule engine results shown above.
+                <button class="btn btn-ghost btn-sm" onclick="analyze()" style="margin-left:12px;">🔄 Retry</button>
+            </div>
+
+        </section>
+
+        <!-- ══ HISTORY TAB ═════════════════════ -->
+        <section id="section-history" class="tab-section">
+            <div class="panel">
+                <div class="panel-header" style="justify-content: space-between;">
+                    <h2 class="panel-title">📋 Analysis History</h2>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="history-search" placeholder="Search job, error..." class="search-input" onkeyup="handleHistorySearch(event)" />
+                        <button class="btn btn-ghost btn-sm" onclick="loadHistory()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div id="full-history-list" class="history-list">
+                    <p class="empty-state">Click Refresh to load history.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast" class="toast" aria-live="assertive"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
